@@ -1,0 +1,21 @@
+[package]
+name = "edsusb"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+atlas-fs-core = "26.2.0-b"
+atlas-luks = "26.2.0-a"
+atlas-ext = "26.2.0-a"
+atlas-fat = "26.2.0-b"
+atlas-exfat = "26.2.0-b"
+atlas-partition = "26.2.0-a"
+jni = "0.21"
+serde_json = "1"
+zeroize = "1"
+
+[profile.release]
+strip = true
