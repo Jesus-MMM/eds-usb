@@ -47,9 +47,26 @@ rustup target add aarch64-linux-android x86_64-linux-android
 ./gradlew assembleDebug
 ```
 
-APK de prueba: `reader/build/outputs/apk/debug/reader-debug.apk`. Para
-distribuir la aplicación utiliza una compilación release firmada con tu
-propia clave. La versión debug permite depuración mediante ADB autorizado.
+APK de prueba: `reader/build/outputs/apk/debug/reader-debug.apk`. La versión
+debug permite depuración mediante ADB autorizado.
+
+Para compilar y firmar la versión de distribución, usa un almacén de claves
+privado fuera del repositorio. `EDS_KEYSTORE` debe apuntar al almacén y
+`EDS_PASSWORD_FILE` a un archivo protegido con la contraseña en la primera línea.
+
+```sh
+./gradlew assembleRelease
+tools="$ANDROID_HOME/build-tools/36.0.0"
+apk=reader/build/outputs/apk/release/reader-release.apk
+"$tools/apksigner" sign --ks "$EDS_KEYSTORE" --ks-pass "file:$EDS_PASSWORD_FILE" \
+    --debuggable-apk-permitted false --out "$apk" \
+    reader/build/outputs/apk/release/reader-release-unsigned.apk
+"$tools/apksigner" verify --verbose "$apk"
+```
+
+Conserva una copia segura del almacén y su contraseña para firmar futuras
+actualizaciones. La versión 1.1 de prueba usaba una firma de depuración
+distinta de la firma de distribución de la versión 1.2.
 
 ## Pruebas de lectura
 
