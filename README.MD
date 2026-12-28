@@ -2,8 +2,7 @@
 
 Lector multimedia de solo lectura para Android 8.0 o posterior (arm64-v8a y
 x86_64). El proyecto Gradle compila `reader`, una aplicación independiente con
-identificador `org.eds.usb`. El código histórico de EDS Lite se conserva en
-`app/` fuera de la compilación. No sustituye una instalación previa de EDS.
+identificador `org.eds.usb`. Esta aplicación es una obra derivada y actualizada de EDS Lite.
 
 ## Uso
 
@@ -80,17 +79,31 @@ en exFAT externo sin particionar, MBR y GPT, el descifrado, la comparación
 completa del vídeo por bloques en orden inverso y un error de desconexión.
 La negociación de permisos y los extremos USB requieren un teléfono con OTG.
 
-## EDS Lite original
+## Base
 
-EDS (Encrypted Data Store) is a virtual disk encryption software for Android which allows you to store your files in an encrypted container. EDS Lite is an open source edition of EDS. Visit [EDS web site](https://sovworks.com/eds/) to learn about EDS features and capabilities.
+Esta aplicación está basada en **EDS Lite** (`com.sovworks.eds.android`), software libre bajo la GNU General Public License v2 o posterior (GPLv2+).  
+Modificado y actualizado por **Jesus-MMM**, diciembre de 2026.
 
-You can download and install the latest version from [Google Play](https://play.google.com/store/apps/details?id=com.sovworks.edslite).
+## Licencia
 
-Please support the development of the open source version of EDS by making a donation: [![Donation](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://sovworks.com/eds/donations.php) or by purchasing [the full version](https://play.google.com/store/apps/details?id=com.sovworks.eds.android).
+Este programa es software libre: puede redistribuirlo y/o modificarlo
+bajo los términos de la GNU General Public License publicada por la
+Free Software Foundation, ya sea la versión 2 de la Licencia, o (a su
+opción) cualquier versión posterior.
 
-## License
+Este programa se distribuye con la esperanza de que sea útil, pero
+**SIN NINGUNA GARANTÍA**, incluso sin la garantía implícita de
+COMERCIABILIDAD o IDONEIDAD PARA UN PROPÓSITO PARTICULAR. Véase la
+GNU General Public License para más detalles.
 
-GPLv2+
+Debería haber recibido una copia de la GNU General Public License junto
+con este programa. Si no es así, consulte el archivo `LICENSE` incluido
+en este repositorio o escriba a la Free Software Foundation, Inc.,
+51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+
+Este archivo y el resto de archivos modificados llevan un aviso
+prominente indicando que fueron cambiados y la fecha del cambio, según
+requiere la sección 2.a de la GPLv2.
 
 
 
