@@ -32,10 +32,31 @@ cifrada en bruto. Se admite contraseña UTF-8, no archivos de claves.
 Se probaron LUKS1/PBKDF2 y LUKS2/Argon2id con AES-XTS. El presupuesto de
 Argon2 depende de la RAM disponible y tiene un máximo de 1 GiB.
 
-`MediaDataSource` atiende lecturas por posición en memoria, sin extraer el
-archivo, crear una caché en disco ni usar un servidor local. Los formatos
-multimedia dependen de `MediaPlayer` y los códecs del dispositivo. No se
-solicitan permisos de red ni acceso general al almacenamiento.
+## Reproductor
+
+| Acción | Control |
+| --- | --- |
+| Mostrar u ocultar los controles | Un toque en el vídeo |
+| Pausar o continuar | Doble toque en el centro |
+| Retroceder o avanzar | Doble toque a izquierda o derecha, o botones junto a la pausa |
+| Cambiar el salto | Pulsa **10 s** o **5 s**. La aplicación recuerda esta preferencia. |
+| Buscar una escena | Arrastra la barra o desliza horizontalmente y suelta en el instante deseado |
+| Ajustar el brillo del reproductor | Desliza verticalmente en la mitad izquierda |
+| Ajustar el volumen multimedia de Android | Desliza verticalmente en la mitad derecha |
+| Cambiar velocidad | Pulsa **1×** y elige entre 0.5× y 2× |
+| Seleccionar pista de audio o consultar los gestos | Menú de tres puntos |
+
+Los botones inferiores permiten bloquear los controles, ajustar o recortar
+el vídeo para llenar la pantalla y girar la imagen. Para desbloquear, toca
+la pantalla y pulsa el candado. El brillo vuelve a su valor anterior al salir.
+
+El reproductor usa [LibVLC 3.7.8 de VideoLAN](https://code.videolan.org/videolan/libvlcjni)
+([LGPL 2.1](reader/src/main/assets/licenses/LibVLC-LGPL-2.1.txt)) con
+decodificación por hardware y por software. El rendimiento depende del
+dispositivo, el códec y la velocidad de la USB. Los saltos dependen de que
+el archivo permita buscar por tiempo. `ProxyFileDescriptorCallback` sirve
+los bloques descifrados en memoria sin extraer el archivo ni usar un servidor
+local. La app no solicita permisos de red ni acceso general al almacenamiento.
 
 ## Compilación
 
@@ -70,7 +91,7 @@ distinta de la firma de distribución de la versión 1.2.
 
 ## Pruebas de lectura
 
-Requieren `uv`, FFmpeg con libx264, cryptsetup, exfatprogs, dosfstools,
+Requieren `uv`, FFmpeg con libx264, libx265 y libvpx, cryptsetup, exfatprogs, dosfstools,
 mtools y e2fsprogs. Usa un directorio nuevo para los datos de prueba:
 
 ```sh
@@ -79,7 +100,8 @@ uv run --with cryptography --with FATtools reader/tests/fixtures.py "$EDS_FIXTUR
 cargo test --manifest-path reader/native/Cargo.toml --release -- --ignored --nocapture
 ```
 
-Se genera un MP4 sintético y tres contenedores con contraseña `prueba`.
+Se generan tres contenedores con contraseña `prueba`. Los de exFAT y ext4
+incluyen vídeos sintéticos H.264/MP4, HEVC/MKV, MPEG-4/AVI y VP9/WebM.
 La prueba comprueba contraseña errónea, listado y lecturas no alineadas en
 orden inverso frente al original. Para comprobar el reproductor, coloca
 `exfat.luks` en una USB y prueba el avance, la pausa y el bloqueo.

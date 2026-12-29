@@ -107,7 +107,7 @@ fn mount(data: Arc<dyn BlockSource>) -> ResultMsg<Fs> {
 }
 
 // The USB device remains owned by the activity. All calls originate on
-// Java threads (the worker or MediaDataSource), including random seeks.
+// Java threads (the worker or PlaybackFile), including random seeks.
 struct UsbDisk {
     vm: JavaVM,
     device: GlobalRef,

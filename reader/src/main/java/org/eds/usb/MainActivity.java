@@ -4,7 +4,6 @@ import android.app.*;
 import android.content.*;
 import android.hardware.usb.*;
 import android.graphics.drawable.GradientDrawable;
-import android.media.*;
 import android.net.Uri;
 import android.os.*;
 import android.text.InputType;
@@ -24,7 +23,7 @@ public final class MainActivity extends Activity {
     private LinearLayout panel;
     private long session;
     private int generation;
-    private MediaPlayer player;
+    private PlayerView player;
     private boolean busy;
     private Uri document;
     private static final String PERMISSION = "org.eds.usb.GRANT";
@@ -303,95 +302,23 @@ public final class MainActivity extends Activity {
         long id = session;
         worker.execute(() -> {
             try {
-                MediaDataSource source = Vault.source(id,file.id);
+                PlaybackFile source = new PlaybackFile(this,id,file.id);
                 runOnUiThread(() -> {
-                    if (token != generation) { try { source.close(); } catch (IOException ignored) {} return; }
-                    showPlayer(file.name,source);
+                    if (token != generation) { source.close(); return; }
+                    busy = false;
+                    try {
+                        player = new PlayerView(this,file.name,this::back,this::playbackError);
+                        setContentView(player);
+                        player.start(source);
+                    } catch (RuntimeException | LinkageError error) {
+                        if (player==null) source.close();
+                        playbackError();
+                    }
                 });
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
                 runOnUiThread(() -> { if (token == generation) playbackError(); });
             }
         });
-    }
-
-    private void showPlayer(String name, MediaDataSource source) {
-        busy = false;
-        panel.removeAllViews();
-        TextView title = label("‹   "+name,16,MINT);
-        title.setMaxLines(1);
-        title.setOnClickListener(v -> back());
-        FrameLayout frame = new FrameLayout(this);
-        SurfaceView surface = new SurfaceView(this);
-        frame.addView(surface,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-        panel.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
-        TextView clock = label("Preparando…",14,MUTED);
-        SeekBar bar = new SeekBar(this);
-        panel.addView(bar,-1,dp(42));
-        MediaPlayer p = player = new MediaPlayer();
-        Button toggle = button("Pausa", () -> {});
-        toggle.setEnabled(false);
-        toggle.setOnClickListener(v -> {
-            if (p.isPlaying()) { p.pause(); toggle.setText("Reproducir"); }
-            else { p.start(); toggle.setText("Pausa"); }
-        });
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar v,int value,boolean user) {}
-            public void onStartTrackingTouch(SeekBar v) {}
-            public void onStopTrackingTouch(SeekBar v) {
-                if (toggle.isEnabled()) p.seekTo(v.getProgress(),MediaPlayer.SEEK_CLOSEST_SYNC);
-            }
-        });
-        frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
-            if (toggle.isEnabled() && player==p) fit(frame,surface,p.getVideoWidth(),p.getVideoHeight());
-        });
-        p.setOnVideoSizeChangedListener((mp,w,h) -> fit(frame,surface,w,h));
-        p.setOnErrorListener((mp,a,b) -> { if (player==mp) playbackError(); return true; });
-        p.setOnCompletionListener(mp -> {
-            bar.setProgress(bar.getMax());
-            toggle.setText("Reproducir");
-        });
-        p.setOnPreparedListener(mp -> {
-            if (player != mp) return;
-            toggle.setEnabled(true);
-            bar.setMax(Math.max(0,mp.getDuration()));
-            mp.start();
-            bar.post(new Runnable() {
-                public void run() {
-                    if (player != mp) return;
-                    if (!bar.isPressed() && mp.isPlaying()) bar.setProgress(mp.getCurrentPosition());
-                    String value = time(bar.getProgress())+"  /  "+time(bar.getMax());
-                    if (!value.contentEquals(clock.getText())) clock.setText(value);
-                    bar.postDelayed(this,400);
-                }
-            });
-        });
-        surface.getHolder().addCallback(new SurfaceHolder.Callback() {
-            boolean started;
-            public void surfaceCreated(SurfaceHolder h) {
-                if (player != p) return;
-                p.setDisplay(h);
-                if (started) return;
-                started = true;
-                try {
-                    p.setScreenOnWhilePlaying(true);
-                    p.setDataSource(source);
-                    p.prepareAsync();
-                } catch (Exception e) { playbackError(); }
-            }
-            public void surfaceChanged(SurfaceHolder h,int f,int w,int height) {}
-            public void surfaceDestroyed(SurfaceHolder h) { if (player==p) p.setDisplay(null); }
-        });
-    }
-
-    private static String time(int ms) {
-        return String.format(Locale.ROOT,"%d:%02d",ms/60000,ms/1000%60);
-    }
-
-    private void fit(FrameLayout frame, SurfaceView surface, int width, int height) {
-        if (width<=0 || height<=0 || frame.getHeight()==0 || frame.getWidth()==0) return;
-        double scale = Math.min((double)frame.getWidth()/width, (double)frame.getHeight()/height);
-        surface.setLayoutParams(new FrameLayout.LayoutParams((int)(scale*width),
-                (int)(scale*height),Gravity.CENTER));
     }
 
     private void playbackError() {
@@ -401,9 +328,12 @@ public final class MainActivity extends Activity {
     }
 
     private void release() {
-        MediaPlayer old = player;
+        PlayerView old = player;
         player = null;
-        if (old != null) old.release();
+        if (old != null) {
+            old.release(worker);
+            setContentView(panel);
+        }
     }
 
     private void lock() {

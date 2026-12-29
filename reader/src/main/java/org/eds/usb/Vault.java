@@ -1,6 +1,5 @@
 package org.eds.usb;
 
-import android.media.MediaDataSource;
 import java.io.IOException;
 
 final class Vault {
@@ -14,18 +13,4 @@ final class Vault {
     static native long select(long session, long node) throws IOException;
     static native int read(long session, long position, byte[] buffer, int offset, int size)
             throws IOException;
-
-    static MediaDataSource source(long session, long node) throws IOException {
-        long length = select(session, node);
-        return new MediaDataSource() {
-            private boolean closed;
-            @Override public synchronized int readAt(long pos, byte[] data, int offset, int count)
-                    throws IOException {
-                if (closed) throw new IOException("Archivo cerrado");
-                return read(session, pos, data, offset, count);
-            }
-            @Override public long getSize() { return length; }
-            @Override public synchronized void close() { closed = true; }
-        };
-    }
 }

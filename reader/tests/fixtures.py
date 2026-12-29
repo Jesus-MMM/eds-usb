@@ -19,8 +19,11 @@ with tempfile.TemporaryDirectory() as temp:
     Path("files").mkdir()
     video = Path("files/test.mp4")
     run("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
-        "testsrc2=size=320x240:rate=24", "-t", "8", "-c:v", "libx264", str(video))
+        "testsrc2=size=320x240:rate=24", "-t", "45", "-c:v", "libx264", str(video))
     (out / video.name).write_bytes(video.read_bytes())
+    for name, codec in [("vp9.webm", "libvpx-vp9"), ("mpeg4.avi", "mpeg4"), ("hevc.mkv", "libx265")]:
+        run("ffmpeg", "-loglevel", "error", "-i", str(video), "-t", "20", "-c:v", codec,
+            "files/"+name)
     for fs, version in [("exfat", 2), ("ext4", 2), ("fat", 1)]:
         with open("disk.img", "wb") as disk:
             disk.truncate(32 << 20)
@@ -32,9 +35,10 @@ with tempfile.TemporaryDirectory() as temp:
         else:
             run("mkfs.exfat", "disk.img")
             root = Volume.vopen("disk.img", "r+b")
-            f = root.create("test.mp4")
-            f.write(video.read_bytes())
-            f.close()
+            for item in sorted(Path("files").iterdir()):
+                f = root.create(item.name)
+                f.write(item.read_bytes())
+                f.close()
             Volume.vclose(root)
             run("fsck.exfat", "-n", "disk.img")
         key = os.urandom(64)
